@@ -197,6 +197,44 @@ class ConcernTestController < ActionController::Base
   end
 end
 
+# A registrations controller that permits fields by overriding sign_up_params
+# instead of configuring the sanitizer.
+class SignUpParamsController < ConcernTestController
+  def devise_parameter_sanitizer
+    Devise::ParameterSanitizer.new(resource_class, resource_name, params)
+  end
+
+  private
+
+  def sign_up_params
+    params.require(:dummy_resource).permit(:email, :name)
+  end
+end
+
+class ResetKeyResource < DummyResource
+  def self.reset_password_keys
+    [:name]
+  end
+end
+
+# Mirrors Devise::PasswordsController, which looks the record up by
+# reset_password_keys rather than the sign-in keys.
+class PasswordsLikeController < ConcernTestController
+  def resource_class
+    ResetKeyResource
+  end
+
+  def devise_parameter_sanitizer
+    Devise::ParameterSanitizer.new(resource_class, resource_name, params)
+  end
+
+  private
+
+  def after_sending_reset_password_instructions_path_for(_resource_name)
+    '/'
+  end
+end
+
 class SkipAllController < ActionController::Base
   include Devise::Cloudflare::Turnstile::ControllerConcern
 
@@ -372,6 +410,8 @@ Rails.application.routes.draw do
   get '/concern/edit', to: 'concern_test#edit'
   post '/concern', to: 'concern_test#create'
   patch '/concern', to: 'concern_test#update'
+  post '/sign_up_params', to: 'sign_up_params#create'
+  post '/passwords_like', to: 'passwords_like#create'
   get '/skip_all/new', to: 'skip_all#new'
   post '/skip_all', to: 'skip_all#create'
   get '/skip_only/new', to: 'skip_only_create#new'

@@ -4,6 +4,18 @@ module Devise
       module ControllerConcern
         extend ActiveSupport::Concern
 
+        # Devise's own params methods, so application overrides are respected.
+        TURNSTILE_PARAMS_METHODS = %i[invite_params sign_up_params sign_in_params].freeze
+
+        # Devise's passwords, confirmations and unlocks controllers look the
+        # record up by these model keys rather than through the sanitizer. Each
+        # is identified by a method only that controller defines.
+        TURNSTILE_LOOKUP_KEYS = {
+          after_sending_reset_password_instructions_path_for: :reset_password_keys,
+          after_resending_confirmation_instructions_path_for: :confirmation_keys,
+          after_sending_unlock_instructions_path_for: :unlock_keys
+        }.freeze
+
         included do
           # class_attribute's `default:` keyword arrived in Rails 5.2, so set it
           # explicitly to keep Rails 5.0/5.1 compatibility.
@@ -77,12 +89,12 @@ module Devise
           request.env.delete('devise.allow_params_authentication')
         end
 
-        # Only restore fields accepted by Devise's sanitizer. Even an unsaved
-        # assignment can invoke a model setter with side effects.
+        # Only restore fields the controller itself would accept. Even an
+        # unsaved assignment can invoke a model setter with side effects.
         def restore_turnstile_submitted_values
-          return unless respond_to?(:devise_parameter_sanitizer, true)
+          submitted = turnstile_permitted_params
+          return unless submitted
 
-          submitted = devise_parameter_sanitizer.sanitize(turnstile_parameter_action)
           submitted.each_pair do |field, value|
             next if field.to_s.include?('password')
             next unless turnstile_scalar_value?(value)
@@ -92,11 +104,30 @@ module Devise
           end
         end
 
-        def turnstile_parameter_action
-          return :invite if respond_to?(:invite_params, true)
-          return :sign_up if respond_to?(:sign_up_params, true)
+        def turnstile_permitted_params
+          return unless respond_to?(:resource_name, true)
+          # Devise before 4.5 raises when the resource param is not a hash.
+          return unless params[resource_name].respond_to?(:permit)
 
-          :sign_in
+          params_method = TURNSTILE_PARAMS_METHODS.find { |name| respond_to?(name, true) }
+          return send(params_method) if params_method
+
+          lookup_keys = turnstile_lookup_keys
+          return params[resource_name].permit(*lookup_keys) if lookup_keys
+
+          turnstile_sign_in_params
+        end
+
+        def turnstile_sign_in_params
+          devise_parameter_sanitizer.sanitize(:sign_in) if respond_to?(:devise_parameter_sanitizer, true)
+        end
+
+        def turnstile_lookup_keys
+          keys_method = TURNSTILE_LOOKUP_KEYS.find { |method, _| respond_to?(method, true) }&.last
+          return unless keys_method && resource_class.respond_to?(keys_method)
+
+          keys = resource_class.public_send(keys_method)
+          keys.respond_to?(:keys) ? keys.keys : Array(keys)
         end
 
         # Limits restoration to simple form values. Nested params (e.g. arrays or

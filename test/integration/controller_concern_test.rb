@@ -127,23 +127,32 @@ class ControllerConcernRequestTest < ActionDispatch::IntegrationTest # rubocop:d
     end
   end
 
-  def test_restoration_uses_registration_and_invitation_sanitizer_policies # rubocop:disable Metrics/AbcSize, Metrics/MethodLength
-    %i[sign_up invite].each do |policy|
-      controller = ConcernTestController.new
-      controller.resource = DummyResource.new
-      controller.params = ActionController::Parameters.new(
-        dummy_resource: { email: 'keep@example.com', name: 'Allowed', admin: '1', password: 'secret' }
-      )
-      parameter_method = policy == :invite ? :invite_params : :sign_up_params
-      controller.define_singleton_method(parameter_method) { nil }
-      sanitizer = Devise::ParameterSanitizer.new(DummyResource, :dummy_resource, controller.params)
-      sanitizer.permit(policy, keys: [:name])
-      controller.define_singleton_method(:devise_parameter_sanitizer) { sanitizer }
-      controller.send(:restore_turnstile_submitted_values)
+  def test_failed_turnstile_restores_fields_permitted_by_an_overridden_params_method
+    submitted = { email: 'keep@example.com', name: 'Ada', admin: '1', password: 'topsecret' }
 
-      assert_equal 'keep@example.com', controller.resource.email
-      assert_equal 'Allowed', controller.resource.name
-      assert_nil controller.resource.password
+    stub_verification(success: false) do
+      post '/sign_up_params', params: { dummy_resource: submitted }
+
+      assert_response :unprocessable_entity
+      assert_includes @response.body, 'email:keep@example.com|name:Ada|pwd:|'
+    end
+  end
+
+  def test_failed_turnstile_on_password_reset_restores_the_reset_keys
+    stub_verification(success: false) do
+      post '/passwords_like', params: { dummy_resource: { name: 'ada', admin: '1' } }
+
+      assert_response :unprocessable_entity
+      assert_includes @response.body, 'name:ada|'
+    end
+  end
+
+  def test_failed_turnstile_with_a_non_hash_resource_param_still_rejects
+    stub_verification(success: false) do
+      post '/concern', params: { dummy_resource: 'not-a-hash' }
+
+      assert_response :unprocessable_entity
+      assert_match(/alert:We could not verify that you/, @response.body)
     end
   end
 
