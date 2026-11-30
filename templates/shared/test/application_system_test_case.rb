@@ -4,6 +4,7 @@ require 'support/devise_system_helpers'
 require 'capybara/selenium/driver'
 
 # Chrome 158 rejects how Capybara clears browser data between tests, so clear the cookies another way.
+# TODO: Remove once Capybara ships a fix for teamcapybara/capybara#2865 (tracked in #37).
 Capybara::Selenium::Driver::ChromeDriver.prepend(Module.new do
   def reset!
     super
