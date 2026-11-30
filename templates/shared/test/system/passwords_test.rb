@@ -26,7 +26,7 @@ class PasswordsTest < ApplicationSystemTestCase
     assert_text(/email with instructions/i)
   end
 
-  test 'forgot password with failing turnstile shows error and keeps widget' do
+  test 'forgot password with failing turnstile keeps the submitted email and widget' do
     with_failing_turnstile do
       visit new_user_password_url
       wait_for_turnstile_inputs(1)
@@ -34,6 +34,7 @@ class PasswordsTest < ApplicationSystemTestCase
       click_forgot_password_submit
 
       assert_text Cloudflare::Turnstile::Rails::ErrorMessage.default
+      assert_field 'Email', with: @user.email
       wait_for_turnstile_inputs(1)
     end
   end

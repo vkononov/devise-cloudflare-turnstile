@@ -105,9 +105,8 @@ module Devise
         end
 
         def turnstile_permitted_params
-          return unless respond_to?(:resource_name, true)
           # Devise before 4.5 raises when the resource param is not a hash.
-          return unless params[resource_name].respond_to?(:permit)
+          return unless respond_to?(:resource_name, true) && params[resource_name].respond_to?(:permit)
 
           params_method = TURNSTILE_PARAMS_METHODS.find { |name| respond_to?(name, true) }
           return send(params_method) if params_method
@@ -116,6 +115,8 @@ module Devise
           return params[resource_name].permit(*lookup_keys) if lookup_keys
 
           turnstile_sign_in_params
+        rescue ActionController::UnpermittedParameters
+          nil
         end
 
         def turnstile_sign_in_params
