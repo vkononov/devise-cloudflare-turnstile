@@ -110,7 +110,9 @@ class ControllerConcernRequestTest < ActionDispatch::IntegrationTest # rubocop:d
       post '/concern', params: { dummy_resource: submitted }
 
       assert_response :unprocessable_entity
-      assert_includes @response.body, 'email:keep@example.com|name:Ada|pwd:|pwdconf:|curpwd:|'
+      assert_select 'input[type=email][value=?]', 'keep@example.com'
+      assert_select 'input[type=text][value=?]', 'Ada'
+      assert_includes @response.body, 'email:|name:|pwd:|pwdconf:|curpwd:|'
       refute_includes @response.body, 'topsecret'
     end
   end
@@ -122,28 +124,47 @@ class ControllerConcernRequestTest < ActionDispatch::IntegrationTest # rubocop:d
       post '/concern', params: { dummy_resource: submitted }
 
       assert_response :unprocessable_entity
-      assert_includes @response.body, 'email:ok@example.com'
+      assert_select 'input[type=email][value=?]', 'ok@example.com'
       assert_includes @response.body, 'name:|'
     end
   end
 
-  def test_failed_turnstile_restores_fields_permitted_by_an_overridden_params_method
-    submitted = { email: 'keep@example.com', name: 'Ada', admin: '1', password: 'topsecret' }
+  def test_rejected_input_is_escaped_and_sensitive_values_are_not_rendered
+    submitted = { name: '"><script>alert(1)</script>', email: 'posted@example.com', admin: '1',
+                  current_password: 'secret-password', reset_token: 'secret-token' }
 
     stub_verification(success: false) do
-      post '/sign_up_params', params: { dummy_resource: submitted }
+      post '/concern', params: { dummy_resource: submitted }
 
       assert_response :unprocessable_entity
-      assert_includes @response.body, 'email:keep@example.com|name:Ada|pwd:|'
+      assert_select 'input[type=text][name="dummy_resource[name]"][value=?]', submitted[:name]
+      assert_select 'textarea', text: submitted[:name]
+      assert_select 'script:not([src])', count: 0
+      refute_includes @response.body, 'secret-password'
+      refute_includes @response.body, 'secret-token'
     end
   end
 
-  def test_failed_turnstile_on_password_reset_restores_the_reset_keys
+  def test_rejected_input_preserves_explicit_disabled_and_unrelated_values
     stub_verification(success: false) do
-      post '/passwords_like', params: { dummy_resource: { name: 'ada', admin: '1' } }
+      post '/concern', params: { dummy_resource: { email: 'posted@example.com', name: 'posted' } }
 
       assert_response :unprocessable_entity
-      assert_includes @response.body, 'name:ada|'
+      assert_select '#explicit[value=?]', 'explicit'
+      assert_select 'input[type=hidden][value=?]', 'trusted'
+      assert_select '#readonly:not([value])'
+      assert_select '#disabled:not([value])'
+      assert_select '#unrelated[value=?]', 'other@example.com'
+    end
+  end
+
+  def test_successful_verification_leaves_model_values_in_control_of_the_form
+    stub_verification(success: true) do
+      post '/concern', params: { dummy_resource: { email: 'posted@example.com' } }
+
+      assert_response :success
+      assert_select 'input[type=email][value=?]', 'model@example.com'
+      refute_includes @response.body, 'posted@example.com'
     end
   end
 
@@ -176,7 +197,7 @@ class ControllerConcernRequestTest < ActionDispatch::IntegrationTest # rubocop:d
 
       assert_response :unprocessable_entity
       assert_includes @response.body, 'action:edit'
-      assert_includes @response.body, 'email:edit@example.com'
+      assert_select 'input[type=email][value=?]', 'edit@example.com'
       refute_includes @response.body, 'oldsecret'
     end
   end
