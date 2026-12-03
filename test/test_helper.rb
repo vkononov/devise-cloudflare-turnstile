@@ -113,7 +113,7 @@ end
 class DummyResource
   include ActiveModel::Model
 
-  attr_accessor :email, :name, :password, :password_confirmation, :current_password, :reset_token
+  attr_accessor :email, :name, :password, :password_confirmation, :current_password, :reset_token, :phone
 
   def self.authentication_keys
     [:email]

@@ -1,10 +1,11 @@
 marked:<%= !!@_devise_turnstile_protected %>|alert:<%= flash[:alert] %>|pwdlen:<%= !!@minimum_password_length_set %>|errors:<%= @resource&.errors&.full_messages&.join(',') %>|email:<%= @resource&.email %>|name:<%= @resource&.name %>|pwd:<%= @resource&.password %>|pwdconf:<%= @resource&.password_confirmation %>|curpwd:<%= @resource&.current_password %>|<%= devise_turnstile_meta_tag %>|<%= devise_turnstile_scripts %>
 <% if @resource %>
-  <%= form_for @resource, as: :dummy_resource, url: '/concern' do |f| %>
+  <%= form_for @resource, as: :dummy_resource, url: '/concern', authenticity_token: false do |f| %>
     <%= f.email_field :email %>
     <%= f.email_field :email, readonly: true, id: 'readonly' %>
     <%= f.email_field :email, disabled: true, id: 'disabled' %>
     <%= f.text_field :name %>
+    <%= f.phone_field :phone %>
     <%= f.text_area :name %>
     <%= f.text_field :reset_token %>
     <%= f.password_field :password %>
@@ -14,7 +15,7 @@ marked:<%= !!@_devise_turnstile_protected %>|alert:<%= flash[:alert] %>|pwdlen:<
   <% end %>
 <% end %>
 <% if @resource %>
-  <%= form_for DummyResource.new(email: 'other@example.com'), as: :dummy_resource, url: '/concern' do |f| %>
+  <%= form_for DummyResource.new(email: 'other@example.com'), as: :dummy_resource, url: '/concern', authenticity_token: false do |f| %>
     <%= f.email_field :email, id: 'unrelated' %>
   <% end %>
 <% end %>

@@ -5,7 +5,7 @@ module Devise
     module Turnstile
       module ViewHelpers
         %i[
-          text_field email_field telephone_field url_field search_field number_field text_area textarea
+          text_field email_field telephone_field phone_field url_field search_field number_field text_area textarea
         ].each do |helper|
           define_method(helper) do |object_name, method, options = {}|
             value = turnstile_field_value(method, options)

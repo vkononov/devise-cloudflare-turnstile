@@ -130,8 +130,8 @@ class ControllerConcernRequestTest < ActionDispatch::IntegrationTest # rubocop:d
   end
 
   def test_rejected_input_is_escaped_and_sensitive_values_are_not_rendered
-    submitted = { name: '"><script>alert(1)</script>', email: 'posted@example.com', admin: '1',
-                  current_password: 'secret-password', reset_token: 'secret-token' }
+    submitted = { name: '"><script>alert(1)</script>', phone: '+1 204 555 0123', email: 'posted@example.com',
+                  admin: '1', current_password: 'secret-password', reset_token: 'secret-token' }
 
     stub_verification(success: false) do
       post '/concern', params: { dummy_resource: submitted }
@@ -139,6 +139,7 @@ class ControllerConcernRequestTest < ActionDispatch::IntegrationTest # rubocop:d
       assert_response :unprocessable_entity
       assert_select 'input[type=text][name="dummy_resource[name]"][value=?]', submitted[:name]
       assert_select 'textarea', text: submitted[:name]
+      assert_select 'input[type=tel][value=?]', submitted[:phone]
       assert_select 'script:not([src])', count: 0
       refute_includes @response.body, 'secret-password'
       refute_includes @response.body, 'secret-token'

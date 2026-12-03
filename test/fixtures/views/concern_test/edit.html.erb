@@ -1,6 +1,6 @@
 marked:<%= !!@_devise_turnstile_protected %>|alert:<%= flash[:alert] %>|action:edit|email:<%= @resource&.email %>|<%= devise_turnstile_meta_tag %>|<%= devise_turnstile_scripts %>
 <% if @resource %>
-  <%= form_for @resource, as: :dummy_resource, url: '/concern' do |f| %>
+  <%= form_for @resource, as: :dummy_resource, url: '/concern', authenticity_token: false do |f| %>
     <%= f.email_field :email %>
     <%= f.text_field :name %>
     <%= f.password_field :password %>
