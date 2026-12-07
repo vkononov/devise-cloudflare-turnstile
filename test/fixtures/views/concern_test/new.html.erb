@@ -8,11 +8,18 @@ marked:<%= !!@_devise_turnstile_protected %>|alert:<%= flash[:alert] %>|pwdlen:<
     <%= f.phone_field :phone %>
     <%= f.text_area :name %>
     <%= f.text_field :reset_token %>
+    <%= f.text_field :otp_attempt %>
+    <%= f.text_field :verification, autocomplete: 'section-signin one-time-code' %>
     <%= f.password_field :password %>
     <%= f.text_field :current_password %>
     <%= f.hidden_field :name, value: 'trusted' %>
     <%= f.text_field :email, value: 'explicit', id: 'explicit' %>
+    <%= f.email_field :email, name: 'other[email]', id: 'renamed' %>
+    <%= f.email_field :email, index: 0, id: 'indexed' %>
   <% end %>
+  <% @dummy_resource = @resource %>
+  <%= email_field :dummy_resource, :email, id: 'direct' %>
+  <%= email_field :other, :email, object: @resource, id: 'other-scope' %>
 <% end %>
 <% if @resource %>
   <%= form_for DummyResource.new(email: 'other@example.com'), as: :dummy_resource, url: '/concern', authenticity_token: false do |f| %>

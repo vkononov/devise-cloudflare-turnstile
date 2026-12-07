@@ -8,7 +8,7 @@ module Devise
           text_field email_field telephone_field phone_field url_field search_field number_field text_area textarea
         ].each do |helper|
           define_method(helper) do |object_name, method, options = {}|
-            value = turnstile_field_value(method, options)
+            value = turnstile_field_value(object_name, method, options)
             options = options.merge(value: value) unless value.nil?
             super(object_name, method, options)
           end
@@ -48,23 +48,43 @@ module Devise
 
         private
 
-        def turnstile_field_value(method, options)
-          return unless @_turnstile_rejected_resource && options[:object].equal?(@_turnstile_rejected_resource)
-          return if turnstile_sensitive_field?(method, options)
-          return unless @_turnstile_rejected_params.respond_to?(:permit)
+        def turnstile_field_value(object_name, method, options)
+          return unless @_turnstile_rejected_params.is_a?(ActionController::Parameters)
+          return unless turnstile_rejected_object?(object_name, options)
 
-          value = @_turnstile_rejected_params[method]
+          field = method.to_s.delete_suffix('?')
+          attributes = options.stringify_keys
+          return unless turnstile_submitted_field?(field, attributes)
+          return if turnstile_excluded_field?(field, attributes)
+
+          value = @_turnstile_rejected_params[field]
           value if value.is_a?(String) || value.is_a?(Numeric)
         end
 
-        def turnstile_sensitive_field?(method, options)
-          options = options.stringify_keys
+        def turnstile_rejected_object?(object_name, options)
+          return false unless @_turnstile_rejected_resource && object_name.to_s == @_turnstile_rejected_scope
+
+          object = options[:object] || instance_variable_get("@#{@_turnstile_rejected_scope}")
+          object.equal?(@_turnstile_rejected_resource)
+        end
+
+        def turnstile_submitted_field?(field, options)
+          if options.key?('name')
+            options['name'] == "#{@_turnstile_rejected_scope}[#{field}]"
+          else
+            !options.key?('index') && !options['multiple']
+          end
+        end
+
+        def turnstile_excluded_field?(field, options)
           options.key?('value') || options['disabled'] || options['readonly'] ||
-            method.to_s.match?(/password|token|secret/) || turnstile_nontext_field?(options)
+            field.match?(/password|token|secret|passcode|(?:\A|_)otp|(?:recovery|backup)_?code/i) ||
+            (options['autocomplete'].to_s.downcase.split & %w[current-password new-password one-time-code]).any? ||
+            turnstile_nontext_field?(options)
         end
 
         def turnstile_nontext_field?(options)
-          options.key?('type') && !%w[text email tel url search number].include?(options['type'].to_s)
+          options['type'] && !%w[text email tel url search number].include?(options['type'].to_s.downcase)
         end
 
         def devise_turnstile_protected?

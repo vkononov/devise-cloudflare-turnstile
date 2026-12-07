@@ -110,7 +110,7 @@ class ControllerConcernRequestTest < ActionDispatch::IntegrationTest # rubocop:d
       post '/concern', params: { dummy_resource: submitted }
 
       assert_response :unprocessable_entity
-      assert_select 'input[type=email][value=?]', 'keep@example.com'
+      assert_select '#dummy_resource_email[value=?]', 'keep@example.com'
       assert_select 'input[type=text][value=?]', 'Ada'
       assert_includes @response.body, 'email:|name:|pwd:|pwdconf:|curpwd:|'
       refute_includes @response.body, 'topsecret'
@@ -129,9 +129,9 @@ class ControllerConcernRequestTest < ActionDispatch::IntegrationTest # rubocop:d
     end
   end
 
-  def test_rejected_input_is_escaped_and_sensitive_values_are_not_rendered
+  def test_rejected_input_is_escaped_and_phone_is_restored
     submitted = { name: '"><script>alert(1)</script>', phone: '+1 204 555 0123', email: 'posted@example.com',
-                  admin: '1', current_password: 'secret-password', reset_token: 'secret-token' }
+                  admin: '1' }
 
     stub_verification(success: false) do
       post '/concern', params: { dummy_resource: submitted }
@@ -141,8 +141,17 @@ class ControllerConcernRequestTest < ActionDispatch::IntegrationTest # rubocop:d
       assert_select 'textarea', text: submitted[:name]
       assert_select 'input[type=tel][value=?]', submitted[:phone]
       assert_select 'script:not([src])', count: 0
-      refute_includes @response.body, 'secret-password'
-      refute_includes @response.body, 'secret-token'
+    end
+  end
+
+  def test_rejected_input_keeps_tokens_and_verification_codes_out_of_the_response
+    submitted = { reset_token: 'secret-token', otp_attempt: '123456', verification: '654321' }
+
+    stub_verification(success: false) do
+      post '/concern', params: { dummy_resource: submitted }
+
+      assert_response :unprocessable_entity
+      submitted.each_value { |value| refute_includes @response.body, value }
     end
   end
 
@@ -156,6 +165,18 @@ class ControllerConcernRequestTest < ActionDispatch::IntegrationTest # rubocop:d
       assert_select '#readonly:not([value])'
       assert_select '#disabled:not([value])'
       assert_select '#unrelated[value=?]', 'other@example.com'
+    end
+  end
+
+  def test_rejected_input_only_refills_fields_for_the_submitted_parameter
+    stub_verification(success: false) do
+      post '/concern', params: { dummy_resource: { email: 'posted@example.com' } }
+
+      assert_response :unprocessable_entity
+      assert_select '#direct[value=?]', 'posted@example.com'
+      assert_select '#renamed:not([value])'
+      assert_select '#indexed:not([value])'
+      assert_select '#other-scope:not([value])'
     end
   end
 

@@ -47,12 +47,19 @@ module Devise
           return if turnstile_verified?
 
           revoke_params_authentication!
-          @_turnstile_rejected_resource = resource
-          @_turnstile_rejected_params = params[resource_name] if respond_to?(:resource_name, true)
+          remember_turnstile_submission
           clean_up_passwords(resource) if respond_to?(:clean_up_passwords, true)
           set_minimum_password_length if respond_to?(:set_minimum_password_length, true)
           set_turnstile_page_marker
           render turnstile_failure_action, status: :unprocessable_entity
+        end
+
+        def remember_turnstile_submission
+          return unless respond_to?(:resource_name, true)
+
+          @_turnstile_rejected_scope = resource_name.to_s
+          @_turnstile_rejected_params = params[@_turnstile_rejected_scope]
+          @_turnstile_rejected_resource = resource
         end
 
         # Memoised because Cloudflare tokens are single use, so the early check
