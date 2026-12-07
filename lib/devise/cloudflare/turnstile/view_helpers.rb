@@ -49,7 +49,7 @@ module Devise
         private
 
         def turnstile_field_value(object_name, method, options)
-          return unless @_turnstile_rejected_params.is_a?(ActionController::Parameters)
+          return unless @_turnstile_rejected_params
           return unless turnstile_rejected_object?(object_name, options)
 
           field = method.to_s.delete_suffix('?')
@@ -78,9 +78,15 @@ module Devise
 
         def turnstile_excluded_field?(field, options)
           options.key?('value') || options['disabled'] || options['readonly'] ||
-            field.match?(/password|token|secret|passcode|(?:\A|_)otp|(?:recovery|backup)_?code/i) ||
+            turnstile_sensitive_field?(field) ||
             (options['autocomplete'].to_s.downcase.split & %w[current-password new-password one-time-code]).any? ||
             turnstile_nontext_field?(options)
+        end
+
+        def turnstile_sensitive_field?(field)
+          field.underscore.match?(/password | token | secret | passcode | (?:\A|_)(?:[ht]?otp|pin(?:_|\z)) |
+            (?:verification|auth(?:entication)?|confirmation|recovery|backup|security|mfa|2fa|two_factor)_?code
+          /x)
         end
 
         def turnstile_nontext_field?(options)

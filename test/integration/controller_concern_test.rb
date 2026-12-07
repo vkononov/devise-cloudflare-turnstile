@@ -145,13 +145,24 @@ class ControllerConcernRequestTest < ActionDispatch::IntegrationTest # rubocop:d
   end
 
   def test_rejected_input_keeps_tokens_and_verification_codes_out_of_the_response
-    submitted = { reset_token: 'secret-token', otp_attempt: '123456', verification: '654321' }
+    submitted = { reset_token: 'secret-token', otp_attempt: '123456', verification_code: '234567',
+                  mfa_code: '345678', verification: '654321' }
 
     stub_verification(success: false) do
       post '/concern', params: { dummy_resource: submitted }
 
       assert_response :unprocessable_entity
       submitted.each_value { |value| refute_includes @response.body, value }
+    end
+  end
+
+  def test_rejected_input_uses_the_form_body_when_the_query_repeats_the_resource
+    stub_verification(success: false) do
+      post '/concern?dummy_resource%5Bemail%5D=query%40example.com',
+           params: { dummy_resource: { email: 'posted@example.com' } }
+
+      assert_response :unprocessable_entity
+      assert_select '#dummy_resource_email[value=?]', 'posted@example.com'
     end
   end
 

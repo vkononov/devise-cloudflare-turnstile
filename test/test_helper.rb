@@ -114,11 +114,7 @@ class DummyResource
   include ActiveModel::Model
 
   attr_accessor :email, :name, :password, :password_confirmation, :current_password, :reset_token, :phone,
-                :otp_attempt, :verification
-
-  def self.authentication_keys
-    [:email]
-  end
+                :otp_attempt, :verification_code, :mfa_code, :verification
 
   def admin=(_value)
     raise 'Unpermitted setter was invoked'

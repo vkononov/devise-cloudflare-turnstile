@@ -57,8 +57,12 @@ module Devise
         def remember_turnstile_submission
           return unless respond_to?(:resource_name, true)
 
-          @_turnstile_rejected_scope = resource_name.to_s
-          @_turnstile_rejected_params = params[@_turnstile_rejected_scope]
+          scope = resource_name.to_s
+          submitted = request.request_parameters[scope]
+          return unless submitted.is_a?(Hash)
+
+          @_turnstile_rejected_scope = scope
+          @_turnstile_rejected_params = submitted
           @_turnstile_rejected_resource = resource
         end
 

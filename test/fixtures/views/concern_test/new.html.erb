@@ -9,6 +9,8 @@ marked:<%= !!@_devise_turnstile_protected %>|alert:<%= flash[:alert] %>|pwdlen:<
     <%= f.text_area :name %>
     <%= f.text_field :reset_token %>
     <%= f.text_field :otp_attempt %>
+    <%= f.text_field :verification_code %>
+    <%= f.number_field :mfa_code %>
     <%= f.text_field :verification, autocomplete: 'section-signin one-time-code' %>
     <%= f.password_field :password %>
     <%= f.text_field :current_password %>
