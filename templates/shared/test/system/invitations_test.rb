@@ -28,7 +28,7 @@ class InvitationsTest < ApplicationSystemTestCase
     assert_text(/invitation|sent/i)
   end
 
-  test 'sending invitation with failing turnstile keeps the submitted email and widget' do
+  test 'sending invitation with failing turnstile shows error and keeps widget' do
     sign_in_via_form(@inviter)
 
     with_failing_turnstile do
@@ -38,7 +38,6 @@ class InvitationsTest < ApplicationSystemTestCase
       click_on 'Send an invitation'
 
       assert_text Cloudflare::Turnstile::Rails::ErrorMessage.default
-      assert_field 'Email', with: 'blocked-invitee@example.com'
       wait_for_turnstile_inputs(1)
     end
   end

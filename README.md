@@ -88,9 +88,9 @@ That's it — all Devise forms are now protected.
 * **Controller** — a `before_action` on every Devise controller verifies the Turnstile response on `create` and re-renders the form if it fails, reporting the failure as `flash.now[:alert]`. Your layout must render `alert` for the message to be seen.
 * **View** — on Devise form pages, the two layout helpers emit the site key and load the injector JavaScript, which adds a `cf-turnstile` widget before each submit button. Only forms with a field a person fills in are considered, so action-only POST forms such as OAuth sign-in and log-out buttons are skipped.
 
-After a failed CAPTCHA, standard Rails field helpers retain submitted text, email, telephone, URL, search, number, and textarea values for the rejected Devise resource without assigning them to the model. Passwords, tokens, secrets, and verification codes keep their normal field values. Use `autocomplete: 'one-time-code'` for a verification field with a custom name. Explicit values, hidden fields, disabled fields, and read-only fields also keep their normal values. Custom form builders can use this behavior by delegating to the standard Rails field helpers.
-
 The widget appears only on the `create` forms (and their `new` pages) — sign in, sign up, password-reset request, and resend confirmation/unlock. Authenticated and edit pages such as account settings, password-reset completion, and accepting an invitation are left untouched.
+
+After a failed CAPTCHA, the form shows the resource's existing values, so users may need to re-enter their input.
 
 Widget rendering, script loading, CSP nonces, and Turbo/Turbolinks handling are delegated to [cloudflare-turnstile-rails](https://github.com/vkononov/cloudflare-turnstile-rails).
 

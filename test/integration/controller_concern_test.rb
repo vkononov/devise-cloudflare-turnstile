@@ -100,113 +100,14 @@ class ControllerConcernRequestTest < ActionDispatch::IntegrationTest # rubocop:d
     assert_includes @response.body, 'alert:|'
   end
 
-  def test_failed_turnstile_preserves_submitted_values_except_password_family
-    submitted = {
-      email: 'keep@example.com', name: 'Ada',
-      password: 'topsecret', password_confirmation: 'topsecret', current_password: 'topsecret'
-    }
+  def test_failed_turnstile_leaves_submitted_attributes_off_the_resource
+    submitted = { email: 'submitted@example.com', admin: '1' }
 
     stub_verification(success: false) do
       post '/concern', params: { dummy_resource: submitted }
 
       assert_response :unprocessable_entity
-      assert_select '#dummy_resource_email[value=?]', 'keep@example.com'
-      assert_select 'input[type=text][value=?]', 'Ada'
-      assert_includes @response.body, 'email:|name:|pwd:|pwdconf:|curpwd:|'
-      refute_includes @response.body, 'topsecret'
-    end
-  end
-
-  def test_failed_turnstile_ignores_non_scalar_and_unknown_fields
-    submitted = { email: 'ok@example.com', name: { nested: 'x' }, roles: %w[a b], nickname: 'no-setter', admin: '1' }
-
-    stub_verification(success: false) do
-      post '/concern', params: { dummy_resource: submitted }
-
-      assert_response :unprocessable_entity
-      assert_select 'input[type=email][value=?]', 'ok@example.com'
-      assert_includes @response.body, 'name:|'
-    end
-  end
-
-  def test_rejected_input_is_escaped_and_phone_is_restored
-    submitted = { name: '"><script>alert(1)</script>', phone: '+1 204 555 0123', email: 'posted@example.com',
-                  admin: '1' }
-
-    stub_verification(success: false) do
-      post '/concern', params: { dummy_resource: submitted }
-
-      assert_response :unprocessable_entity
-      assert_select 'input[type=text][name="dummy_resource[name]"][value=?]', submitted[:name]
-      assert_select 'textarea', text: submitted[:name]
-      assert_select 'input[type=tel][value=?]', submitted[:phone]
-      assert_select 'script:not([src])', count: 0
-    end
-  end
-
-  def test_rejected_input_keeps_tokens_and_verification_codes_out_of_the_response
-    submitted = { reset_token: 'secret-token', otp_attempt: '123456', verification_code: '234567',
-                  mfa_code: '345678', verification: '654321' }
-
-    stub_verification(success: false) do
-      post '/concern', params: { dummy_resource: submitted }
-
-      assert_response :unprocessable_entity
-      submitted.each_value { |value| refute_includes @response.body, value }
-    end
-  end
-
-  def test_rejected_input_uses_the_form_body_when_the_query_repeats_the_resource
-    stub_verification(success: false) do
-      post '/concern?dummy_resource%5Bemail%5D=query%40example.com',
-           params: { dummy_resource: { email: 'posted@example.com' } }
-
-      assert_response :unprocessable_entity
-      assert_select '#dummy_resource_email[value=?]', 'posted@example.com'
-    end
-  end
-
-  def test_rejected_input_preserves_explicit_disabled_and_unrelated_values
-    stub_verification(success: false) do
-      post '/concern', params: { dummy_resource: { email: 'posted@example.com', name: 'posted' } }
-
-      assert_response :unprocessable_entity
-      assert_select '#explicit[value=?]', 'explicit'
-      assert_select 'input[type=hidden][value=?]', 'trusted'
-      assert_select '#readonly:not([value])'
-      assert_select '#disabled:not([value])'
-      assert_select '#unrelated[value=?]', 'other@example.com'
-    end
-  end
-
-  def test_rejected_input_only_refills_fields_for_the_submitted_parameter
-    stub_verification(success: false) do
-      post '/concern', params: { dummy_resource: { email: 'posted@example.com' } }
-
-      assert_response :unprocessable_entity
-      assert_select '#direct[value=?]', 'posted@example.com'
-      assert_select '#renamed:not([value])'
-      assert_select '#indexed:not([value])'
-      assert_select '#other-scope:not([value])'
-    end
-  end
-
-  def test_successful_verification_leaves_model_values_in_control_of_the_form
-    stub_verification(success: true) do
-      post '/concern', params: { dummy_resource: { email: 'posted@example.com' } }
-
-      assert_response :success
-      assert_select 'input[type=email][value=?]', 'model@example.com'
-      refute_includes @response.body, 'posted@example.com'
-    end
-  end
-
-  def test_failed_turnstile_with_a_non_hash_resource_param_still_rejects
-    stub_verification(success: false) do
-      post '/concern', params: { dummy_resource: 'not-a-hash' }
-
-      assert_response :unprocessable_entity
-      assert_match(/alert:We could not verify that you/, @response.body)
+      assert_includes @response.body, 'email:|'
     end
   end
 
@@ -219,19 +120,6 @@ class ControllerConcernRequestTest < ActionDispatch::IntegrationTest # rubocop:d
       assert_includes @response.body, 'action:edit'
       assert_match(/alert:We could not verify that you/, @response.body)
       assert_includes @response.body, 'name="cf-turnstile-site-key"'
-    end
-  end
-
-  def test_failed_turnstile_on_update_preserves_submitted_values
-    stub_verification(success: false) do
-      patch '/concern', params: {
-        dummy_resource: { email: 'edit@example.com', current_password: 'oldsecret' }
-      }
-
-      assert_response :unprocessable_entity
-      assert_includes @response.body, 'action:edit'
-      assert_select 'input[type=email][value=?]', 'edit@example.com'
-      refute_includes @response.body, 'oldsecret'
     end
   end
 

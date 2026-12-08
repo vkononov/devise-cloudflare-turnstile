@@ -65,20 +65,6 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/id="current-user"/, response.body)
   end
 
-  test 'POST sign in with failing turnstile still rejects extra fields in strict parameter mode' do
-    original_setting = ActionController::Parameters.action_on_unpermitted_parameters
-    ActionController::Parameters.action_on_unpermitted_parameters = :raise
-    Cloudflare::Turnstile::Rails.configuration.secret_key = '2x0000000000000000000000000000000AA'
-    Cloudflare::Turnstile::Rails.configuration.auto_populate_response_in_test_env = true
-
-    post user_session_url, params: { user: { email: @user.email, extra: 'unexpected' } }
-
-    assert_response :unprocessable_entity
-    assert_match(/We could not verify that you/, response.body)
-  ensure
-    ActionController::Parameters.action_on_unpermitted_parameters = original_setting
-  end
-
   test 'POST sign in with failing turnstile sets no remember cookie' do
     Cloudflare::Turnstile::Rails.configuration.secret_key = '2x0000000000000000000000000000000AA'
     Cloudflare::Turnstile::Rails.configuration.auto_populate_response_in_test_env = true

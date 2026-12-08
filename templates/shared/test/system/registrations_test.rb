@@ -39,7 +39,7 @@ class RegistrationsTest < ApplicationSystemTestCase
     assert_turnstile_widget
   end
 
-  test 'sign up with failing turnstile shows error and keeps widget' do
+  test 'sign up with failing turnstile clears submitted fields and keeps widget' do
     with_failing_turnstile do
       visit new_user_registration_url
       wait_for_turnstile_inputs(1)
@@ -49,22 +49,9 @@ class RegistrationsTest < ApplicationSystemTestCase
       click_on 'Sign up'
 
       assert_text Cloudflare::Turnstile::Rails::ErrorMessage.default
-      wait_for_turnstile_inputs(1)
-    end
-  end
-
-  test 'failing turnstile re-renders the form with the submitted email preserved' do
-    with_failing_turnstile do
-      visit new_user_registration_url
-      wait_for_turnstile_inputs(1)
-      fill_in 'Email', with: 'preserve@example.com'
-      fill_in 'Password', with: PASSWORD
-      fill_in 'Password confirmation', with: PASSWORD
-      click_on 'Sign up'
-
-      assert_text Cloudflare::Turnstile::Rails::ErrorMessage.default
-      assert_field 'Email', with: 'preserve@example.com'
+      assert_field 'Email', with: ''
       assert_field 'Password', with: ''
+      wait_for_turnstile_inputs(1)
     end
   end
 end

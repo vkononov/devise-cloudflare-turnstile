@@ -113,15 +113,14 @@ end
 class DummyResource
   include ActiveModel::Model
 
-  attr_accessor :email, :name, :password, :password_confirmation, :current_password, :reset_token, :phone,
-                :otp_attempt, :verification_code, :mfa_code, :verification
-
-  def admin=(_value)
-    raise 'Unpermitted setter was invoked'
-  end
+  attr_accessor :email, :name, :password, :password_confirmation, :current_password
 
   class << self
     attr_accessor :clean_up_calls
+  end
+
+  def admin=(_value)
+    raise 'Unpermitted setter was invoked'
   end
 
   def clean_up_passwords
@@ -176,8 +175,7 @@ class ConcernTestController < ActionController::Base
   end
 
   def create
-    self.resource = DummyResource.new(email: 'model@example.com')
-    render template: 'concern_test/new'
+    render inline: ViewHelperTestController::TEMPLATE
   end
 
   # Exercise the update failure branch (verify is normally only on create).
