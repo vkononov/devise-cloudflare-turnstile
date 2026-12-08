@@ -119,6 +119,10 @@ class DummyResource
     attr_accessor :clean_up_calls
   end
 
+  def admin=(_value)
+    raise 'Unpermitted setter was invoked'
+  end
+
   def clean_up_passwords
     self.class.clean_up_calls = (self.class.clean_up_calls || 0) + 1
   end

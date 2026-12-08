@@ -90,6 +90,8 @@ That's it — all Devise forms are now protected.
 
 The widget appears only on the `create` forms (and their `new` pages) — sign in, sign up, password-reset request, and resend confirmation/unlock. Authenticated and edit pages such as account settings, password-reset completion, and accepting an invitation are left untouched.
 
+After a failed CAPTCHA, the form shows the resource's existing values, so users may need to re-enter their input.
+
 Widget rendering, script loading, CSP nonces, and Turbo/Turbolinks handling are delegated to [cloudflare-turnstile-rails](https://github.com/vkononov/cloudflare-turnstile-rails).
 
 ## Skipping Protection
