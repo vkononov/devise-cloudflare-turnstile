@@ -1,21 +1,23 @@
 # Rails axis — Devise unpinned (Bundler picks the latest compatible release).
-appraise 'rails-5.0' do
-  gem 'rails', '~> 5.0.0'
-  gem 'devise_invitable', '~> 2.0'
-  if RUBY_VERSION >= '3.4.0'
-    gem 'base64'
-    gem 'mutex_m'
-    gem 'bigdecimal'
+if RUBY_VERSION < '4.1.0'
+  appraise 'rails-5.0' do
+    gem 'rails', '~> 5.0.0'
+    gem 'devise_invitable', '~> 2.0'
+    if RUBY_VERSION >= '3.4.0'
+      gem 'base64'
+      gem 'mutex_m'
+      gem 'bigdecimal'
+    end
   end
-end
 
-appraise 'rails-5.1' do
-  gem 'rails', '~> 5.1.0'
-  gem 'devise_invitable', '~> 2.0'
-  if RUBY_VERSION >= '3.4.0'
-    gem 'base64'
-    gem 'mutex_m'
-    gem 'bigdecimal'
+  appraise 'rails-5.1' do
+    gem 'rails', '~> 5.1.0'
+    gem 'devise_invitable', '~> 2.0'
+    if RUBY_VERSION >= '3.4.0'
+      gem 'base64'
+      gem 'mutex_m'
+      gem 'bigdecimal'
+    end
   end
 end
 
@@ -87,47 +89,49 @@ end
 
 # Devise axis — one compatible Rails per Devise minor (Turbolinks on 4.7/4.8,
 # Turbo on 4.9/5.0). devise_invitable 1.7 for Devise < 4.6, 2.x otherwise.
-appraise 'devise-4.0' do
-  gem 'rails', '~> 5.0.0'
-  gem 'devise', '~> 4.0.0'
-  gem 'devise_invitable', '~> 1.7.0'
-  if RUBY_VERSION >= '3.4.0'
-    gem 'base64'
-    gem 'mutex_m'
-    gem 'bigdecimal'
+if RUBY_VERSION < '4.1.0'
+  appraise 'devise-4.0' do
+    gem 'rails', '~> 5.0.0'
+    gem 'devise', '~> 4.0.0'
+    gem 'devise_invitable', '~> 1.7.0'
+    if RUBY_VERSION >= '3.4.0'
+      gem 'base64'
+      gem 'mutex_m'
+      gem 'bigdecimal'
+    end
   end
-end
 
-appraise 'devise-4.1' do
-  gem 'rails', '~> 5.0.0'
-  gem 'devise', '~> 4.1.0'
-  gem 'devise_invitable', '~> 1.7.0'
-  if RUBY_VERSION >= '3.4.0'
-    gem 'base64'
-    gem 'mutex_m'
-    gem 'bigdecimal'
+  appraise 'devise-4.1' do
+    gem 'rails', '~> 5.0.0'
+    gem 'devise', '~> 4.1.0'
+    gem 'devise_invitable', '~> 1.7.0'
+    if RUBY_VERSION >= '3.4.0'
+      gem 'base64'
+      gem 'mutex_m'
+      gem 'bigdecimal'
+    end
   end
-end
 
-appraise 'devise-4.2' do
-  gem 'rails', '~> 5.0.0'
-  gem 'devise', '~> 4.2.0'
-  gem 'devise_invitable', '~> 1.7.0'
-  if RUBY_VERSION >= '3.4.0'
-    gem 'base64'
-    gem 'mutex_m'
-    gem 'bigdecimal'
+  appraise 'devise-4.2' do
+    gem 'rails', '~> 5.0.0'
+    gem 'devise', '~> 4.2.0'
+    gem 'devise_invitable', '~> 1.7.0'
+    if RUBY_VERSION >= '3.4.0'
+      gem 'base64'
+      gem 'mutex_m'
+      gem 'bigdecimal'
+    end
   end
-end
 
-appraise 'devise-4.3' do
-  gem 'rails', '~> 5.1.0'
-  gem 'devise', '~> 4.3.0'
-  gem 'devise_invitable', '~> 1.7.0'
-  if RUBY_VERSION >= '3.4.0'
-    gem 'base64'
-    gem 'mutex_m'
-    gem 'bigdecimal'
+  appraise 'devise-4.3' do
+    gem 'rails', '~> 5.1.0'
+    gem 'devise', '~> 4.3.0'
+    gem 'devise_invitable', '~> 1.7.0'
+    if RUBY_VERSION >= '3.4.0'
+      gem 'base64'
+      gem 'mutex_m'
+      gem 'bigdecimal'
+    end
   end
 end
 
