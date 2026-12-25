@@ -30,6 +30,7 @@ group :test do
 
   gem 'benchmark' if RUBY_VERSION >= '3.5.0'
   gem 'bigdecimal' if RUBY_VERSION >= '3.4.0'
+  gem 'tsort' if RUBY_VERSION >= '4.1.0'
 
   if RUBY_VERSION >= '4.0.0'
     gem 'erb', '~> 6'
