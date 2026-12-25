@@ -56,8 +56,13 @@ RUBY
 if Rails::VERSION::STRING.start_with?('5.0')
   gsub_file 'Gemfile', /^\s*gem ['"]sqlite3['"].*$/, "gem 'sqlite3', '~> 1.3.6'"
 elsif Rails::VERSION::MAJOR < 8
-  gsub_file 'Gemfile', /^\s*gem ['"]sqlite3['"].*$/, "gem 'sqlite3', '~> 1.5.0'"
+  # 1.5.x does not compile on Ruby 4.1+ (Data_Get_Struct was removed); 1.7.x does.
+  sqlite3_version = RUBY_VERSION >= '4.1.0' ? '~> 1.7.0' : '~> 1.5.0'
+  gsub_file 'Gemfile', /^\s*gem ['"]sqlite3['"].*$/, "gem 'sqlite3', '#{sqlite3_version}'"
 end
+
+# Rails < 8 pins `ruby "<RUBY_VERSION>"`, which Bundler rejects on pre-release Rubies.
+gsub_file 'Gemfile', /^ruby .*\n/, ''
 
 # 3) copy shared app files
 %w[
